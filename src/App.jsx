@@ -131,6 +131,21 @@ function getOrCreateDeviceId() {
   }
 }
 
+function loadSavedLicense() {
+  try {
+    const raw = window.localStorage.getItem('pulsechart_active_license');
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed?.expiresAt && Date.now() > Number(parsed.expiresAt)) {
+      window.localStorage.removeItem('pulsechart_active_license');
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
 function formatDurationLabel(amount, unitId) {
   const opt = DURATION_OPTIONS.find((d) => d.id === unitId) || DURATION_OPTIONS[1];
   if (opt.id === 'permanent') return 'Permanente';
@@ -180,7 +195,7 @@ export default function App() {
   const [redeemInput, setRedeemInput] = useState('');
   const [redeemFeedback, setRedeemFeedback] = useState(null);
   const [isRedeeming, setIsRedeeming] = useState(false);
-  const [activeLicense, setActiveLicense] = useState(null);
+  const [activeLicense, setActiveLicense] = useState(() => loadSavedLicense());
   const [deviceId] = useState(() => getOrCreateDeviceId());
 
   // Estado del analizador
@@ -328,6 +343,12 @@ export default function App() {
       };
 
       setActiveLicense(licenseInfo);
+      try {
+        window.localStorage.setItem('pulsechart_active_license', JSON.stringify(licenseInfo));
+      } catch {
+        // Ignorar errores de almacenamiento
+      }
+      setRedeemInput('');
       setRedeemFeedback({
         ok: true,
         msg:
