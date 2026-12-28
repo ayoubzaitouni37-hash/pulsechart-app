@@ -114,6 +114,23 @@ const INITIAL_NEWS = [
   },
 ];
 
+function getOrCreateDeviceId() {
+  try {
+    const storageKey = 'pulsechart_device_id';
+    let id = window.localStorage.getItem(storageKey);
+    if (!id) {
+      id =
+        typeof crypto !== 'undefined' && crypto.randomUUID
+          ? crypto.randomUUID()
+          : `dev-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      window.localStorage.setItem(storageKey, id);
+    }
+    return id;
+  } catch {
+    return 'web-client-device';
+  }
+}
+
 function formatDurationLabel(amount, unitId) {
   const opt = DURATION_OPTIONS.find((d) => d.id === unitId) || DURATION_OPTIONS[1];
   if (opt.id === 'permanent') return 'Permanente';
@@ -164,6 +181,7 @@ export default function App() {
   const [redeemFeedback, setRedeemFeedback] = useState(null);
   const [isRedeeming, setIsRedeeming] = useState(false);
   const [activeLicense, setActiveLicense] = useState(null);
+  const [deviceId] = useState(() => getOrCreateDeviceId());
 
   // Estado del analizador
   const [selectedSampleId, setSelectedSampleId] = useState(SAMPLE_CHARTS[0].id);
@@ -244,6 +262,8 @@ export default function App() {
           timeframe: uploadedImage ? customTimeframe : selectedSample.timeframe,
           notes: customNotes.trim(),
           licenseKey: activeLicense?.key || null,
+          deviceId,
+          device_id: deviceId,
         }),
       });
 
@@ -284,7 +304,11 @@ export default function App() {
       const response = await fetch('/api/license/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ key: normalized }),
+        body: JSON.stringify({
+          key: normalized,
+          deviceId,
+          device_id: deviceId,
+        }),
       });
 
       const data = await response.json().catch(() => ({}));
