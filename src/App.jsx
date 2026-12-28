@@ -281,7 +281,7 @@ export default function App() {
     setRedeemFeedback(null);
 
     try {
-      const response = await fetch('/api/redeem', {
+      const response = await fetch('/api/license/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ key: normalized }),
